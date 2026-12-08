@@ -30,7 +30,7 @@ foreach ($file in $files) {
     if ([regex]::Matches($content, $pattern).Count -ne 1) {
         throw "Expected one version declaration in $file"
     }
-    $replacement = '1' + $Version + '2'
+    $replacement = '${1}' + $Version + '${2}'
     $updates += [pscustomobject]@{
         Path = $path
         Content = [regex]::Replace($content, $pattern, $replacement)
