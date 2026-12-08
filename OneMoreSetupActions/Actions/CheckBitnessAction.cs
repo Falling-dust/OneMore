@@ -42,12 +42,12 @@ namespace OneMoreSetupActions
 			logger.WriteLine();
 			logger.WriteLine("CheckBitnessAction.Install ---");
 
-			var inarc = RuntimeInformation.ProcessArchitecture; // F4: was Environment.Is64BitProcess
+			var inarc = RuntimeInformation.ProcessArchitecture;
 			var osarc = RuntimeInformation.OSArchitecture;
-			var onarc = GetOneNoteArchitecture(); // F2: returns Architecture?
+			var onarc = GetOneNoteArchitecture();
 			var urarc = architecture;
 
-			// F2: distinguish "OneNote not found" from a genuine bitness mismatch
+			// Distinguish "OneNote not found" from a genuine bitness mismatch.
 			if (onarc is null)
 			{
 				logger.WriteLine($"... Install process architecture:{inarc}, OS:{osarc}, OneNote.exe:not detected, requesting:{urarc}");
@@ -152,7 +152,7 @@ namespace OneMoreSetupActions
 				{
 					Machine.I386 => Architecture.X86,
 					Machine.Arm64 => Architecture.Arm64,
-					// F1: ARM64EC (Office on ARM64) reports Machine.Amd64 but runs natively on ARM64.
+					// ARM64EC (Office on ARM64) reports Machine.Amd64 but runs natively on ARM64.
 					// Treat as Arm64 so both the ARM64 and x64 OneMore installers are accepted.
 					Machine.Amd64 when RuntimeInformation.OSArchitecture == Architecture.Arm64
 						=> Architecture.Arm64,
@@ -231,9 +231,6 @@ namespace OneMoreSetupActions
 
 			var sub = @"Microsoft\Windows\CurrentVersion\App Paths\OneNote.exe";
 
-			// F3: removed WOWAA64Node lookups — that registry node does not exist on any shipping
-			// Windows version (confirmed in issue #1981 by ARM64 hardware users).
-			//
 			// Lookup order covers all supported configurations:
 			// ARM64 Win: SOFTWARE\ = native ARM64 or ARM64EC (x64-emulated); WOW6432Node\ = x86
 			// x64 Win:   SOFTWARE\ = native x64;                             WOW6432Node\ = x86

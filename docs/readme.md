@@ -1,26 +1,16 @@
-## How to recreate the onemore-wiki
+# Build the documentation website
 
-1. Update content in the OneMore Wiki notebook
-2. Right-click the notebook and archive
-3. Move zip to a new folder
-4. Copy the top-level contents/files of C:\Github\OneMore\docs into that same folder
-5. PS> `.\build.ps1 '.\OneMore Wiki.zip'` — also builds the `pagefind/` search
-   index if the `pagefind` CLI is on PATH (see prerequisite below); if it's
-   not found, the build proceeds without search and prints a warning
-6. Test by running `http-server`
-7. http://localhost:8080
-8. Copy updated files to C:\Github\OneMore\docs
-9. Commit changes and wait for Github Pages to update Web site
+1. Update the OneMore Wiki notebook and export it with the notebook Archive command.
+2. Use a separate working folder containing the exported OneMore Wiki.zip and the top-level build assets from this docs directory.
+3. Run **./build.ps1 './OneMore Wiki.zip'** in PowerShell.
+4. Serve that working folder with a local HTTP server and check navigation and search.
+5. Copy the final generated website into docs, review the diff, and commit it. The Pages workflow deploys changes to docs on main.
 
-### Prerequisite: Pagefind (search)
+The build script needs Windows and the HTML document COM components used by the OneNote export.
 
-The site's search box is powered by [Pagefind](https://pagefind.app/), which
-crawls the built HTML and generates a static search index — no server
-required, and it's committed to `docs/` like everything else. Install the
-CLI once per machine, e.g.:
+## Search index
 
-- `npm install -g pagefind` (if Node is available), or
-- `pip install pagefind` (if Python is available), or
-- download a standalone binary from the
-  [Pagefind releases page](https://github.com/CloudCannon/pagefind/releases)
-  and put it on PATH
+Install the [Pagefind CLI](https://pagefind.app/) and put it on PATH before building.
+The script indexes the generated .htm and .html files. If Pagefind is missing,
+the script warns and skips indexing; regenerate the index before publishing changed pages.
+Keep only the index for the final website and validate search before publishing.

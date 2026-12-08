@@ -16,30 +16,25 @@ This directory implements all search-related commands for the OneMore OneNote ad
 
 ## Architecture
 
-### OneNote XML model
+### Search and replacement responsibilities
 
-OneNote page content is XML. Text runs are `one:T` elements whose content is a CDATA block containing inner HTML (plain text, `<span>`, `<br>`, etc.). When modifying text, the code:
-1. Extracts the CDATA value and wraps it in a temporary `XElement`
-2. Iterates the wrapper's child nodes as **Atoms**
-3. Applies replacements backward (to preserve character offsets)
-4. Writes the modified inner XML back into the CDATA
+- `SearchAndReplaceEditor` finds matches and edits text within a `one:T` CDATA
+  HTML fragment. It walks descendant `XText` nodes to preserve nested formatting
+  and links. It supports literal and regular-expression searches, string or
+  `XElement` replacement, and OneMore's first-capture replacement convention.
+- `SearchAndReplaceSession` owns one match snapshot, navigation, offset updates,
+  checkpoints, and remapping onto a freshly saved page. Inserted matches remain
+  excluded until a new search. Bulk replacements apply backwards.
+- `SearchAndReplacePageState` compares page text and creates a save copy so
+  OneNote's partial-update pruning does not remove pending targets.
+- `SearchAndReplaceSessionDialog` coordinates the modeless controls, preview,
+  navigation, and asynchronous saves. Initial selection limits the first search;
+  **Re-search page** reads the original page again and searches the whole page.
+  Completion leaves the dialog open. Exact character highlighting is in the
+  preview; OneNote navigation targets the containing paragraph.
 
-### Atoms subsystem (`Atoms/`)
-
-Abstracts over OneNote's mixed-content CDATA (interleaved `XText` and `XElement` SPAN/BR nodes):
-
-- `IAtom` — common interface (Length, Append, Remove, Replace by index/length)
-- `TextAtom` — wraps a bare `XText` node
-- `ElementAtom` — wraps an `XElement` (e.g. `<span>`) and delegates to its first text node
-- `AtomicFactory.MakeAtom(node)` — picks the right implementation
-
-### `SearchAndReplaceEditor`
-
-The core replace engine used by both `SearchAndReplaceCommand` and `LinkReferencesCommand` (external caller). Two constructor overloads:
-- `(pattern, replacement string, enableRegex, caseSensitive)` — replaces with a string, supports `$1`…`$n` capture group substitution
-- `(pattern, replacement XElement, enableRegex, caseSensitive)` — replaces matched text with an XML element (e.g. a hyperlink)
-
-`ScanElement` works backwards through `Regex.Matches` to avoid cumulative offset drift. After all replacements, `PatchEndingBreaks` appends `&nbsp;` to any `T` that ends with `<br>\n` to match OneNote's own behavior.
+The `Atoms/` helpers remain in use by other formatting commands. They are not
+the replacement editor's implementation.
 
 ### `TextMatchBuilder`
 
@@ -103,6 +98,6 @@ Handles the actual page copy/move operations triggered by `SearchCommand`:
 ## Key conventions in this directory
 
 - Commands guard against re-entry with a `static bool commandIsActive` flag.
-- `SearchAndReplaceEditor.Replace()` treats the wrapper as a flat list of atoms and tracks character positions across node boundaries; the atom list must not be modified between index calculation and replacement.
+- Replacement offsets refer to visible text in a `one:T` run; preserve the snapshot until the user explicitly searches again.
 - `SearchDialogTextControl` uses a `CancellationTokenSource` (`source`) for cooperative cancellation; always check `source?.IsCancellationRequested` before each page operation.
 - `SearchGroupControl` is a `UserControl` rendered inline inside a `MoreListView` (not a real ListView group), because WinForms group headers cannot be fully themed.
