@@ -2,14 +2,14 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
 
   <!--
-    Registry entries mirrored from OneMoreSetup.vdproj.
+    Machine-wide and per-user registry entries managed by Windows Installer.
 
     NOTE: RegistryAction (OneMoreSetupActions.exe, invoked by CA_Install) writes
-    the full legacy Registry.reg template at install time. CA_Install is sequenced
+    the Registry.reg template at install time. CA_Install is sequenced
     After=InstallFiles (~4001), so it runs BEFORE the standard MSI WriteRegistryValues
     action (sequence 5000). That means any value declared here OVERWRITES the value
     RegistryAction set. Values below must therefore stay in sync with
-    OneMoreSetupActions\Actions\Registry.reg until that runner is retired.
+    OneMoreSetupActions\Actions\Registry.reg.
 
     Entries managed exclusively by custom actions and not declared here:
       - HKCR onemore protocol + shell\open\command     (ProtocolHandlerAction)
@@ -202,7 +202,7 @@
 
       <!--
         HKLM: Active Setup — triggers per-user repair on next logon.
-        Permanent="yes" preserves this key after uninstall (matches vdproj DeleteAtUninstall=FALSE).
+        Permanent="yes" preserves this key after uninstall.
       -->
       <Component Id="RegHklmActiveSetup" Permanent="yes">
         <RegistryKey Root="HKLM"

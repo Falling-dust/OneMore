@@ -116,25 +116,28 @@ namespace River.OneMoreAddIn.Tests.Commands.Search
 
 
 		[TestMethod]
-		public void Rescan_RetainsOriginalSelection_AndExplicitlyFindsNewMatches()
+		public void NewSearch_AfterCompletion_FindsNewMatchesAcrossTheWholePage()
 		{
 			var page = new Page(new PageBuilder()
 				.WithParagraph("cat", selected: true)
 				.WithParagraph("cat", selected: true)
 				.WithParagraph("cat", selected: false).BuildElement());
-			var session = new SearchAndReplaceSession(page,
-				new SearchAndReplaceEditor("cat", "catcat", false, true));
+			var editor = new SearchAndReplaceEditor("cat", "catcat", false, true);
+			var session = new SearchAndReplaceSession(page, editor);
 			Assert.AreEqual(2, session.ReplaceAll());
 			Assert.AreEqual(0, session.RemainingCount);
+			Assert.AreEqual("catcat|catcat|cat", BodyText(page));
+			Assert.AreEqual(0, session.ReplaceAll());
 
+			// Re-search page loads a fresh snapshot and discards the navigation selection.
+			page = SearchAndReplacePageState.CreateSaveCopy(page);
 			page.Root.Descendants().Attributes("selected").Remove();
-			page.Root.Descendants(Ns + "T").Last().SetAttributeValue("selected", "all");
-			session.Rescan();
+			var refreshed = new SearchAndReplaceSession(page, editor);
 
-			Assert.AreEqual(4, session.RemainingCount);
-			Assert.AreEqual(0, session.ReplacedCount);
-			Assert.AreEqual(4, session.ReplaceAll());
-			Assert.AreEqual("catcatcatcat|catcatcatcat|cat", BodyText(page));
+			Assert.AreEqual(5, refreshed.RemainingCount);
+			Assert.AreEqual(0, refreshed.ReplacedCount);
+			Assert.AreEqual(5, refreshed.ReplaceAll());
+			Assert.AreEqual("catcatcatcat|catcatcatcat|catcat", BodyText(page));
 		}
 
 
@@ -368,7 +371,6 @@ namespace River.OneMoreAddIn.Tests.Commands.Search
 			Assert.AreEqual(0, session.CurrentIndex);
 			Assert.AreEqual(0, session.ReplacedCount);
 			Assert.AreEqual("cat cat", BodyText(page));
-			session.Rescan();
 			Assert.AreEqual(2, session.ReplaceAll());
 			Assert.AreEqual("fox fox", BodyText(page));
 			Assert.AreEqual("cat c|at", BodyText(fresh));
@@ -376,7 +378,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Search
 
 
 		[TestMethod]
-		public void TryRebase_MergedSelectedRun_RescanKeepsOriginalScope()
+		public void TryRebase_MergedSelectedRun_KeepsOnlyTheOriginalSelectedMatch()
 		{
 			var paragraph = Paragraph("body", "cat ");
 			paragraph.Add(new XElement(Ns + "T", new XAttribute("selected", "all"),
@@ -395,17 +397,16 @@ namespace River.OneMoreAddIn.Tests.Commands.Search
 			Assert.IsTrue(session.TryRebase(fresh));
 			Assert.AreEqual(4, session.Current.StartIndex);
 			Assert.AreEqual(1, session.ReplaceAll());
-			session.Rescan();
-			Assert.AreEqual(2, session.RemainingCount);
-			Assert.AreEqual(2, session.ReplaceAll());
-			Assert.AreEqual("cat catcatcatcat cat", BodyText(fresh));
+			Assert.AreEqual(0, session.RemainingCount);
+			Assert.AreEqual(0, session.ReplaceAll());
+			Assert.AreEqual("cat catcat cat", BodyText(fresh));
 		}
 
 
 		[DataTestMethod]
 		[DataRow(true)]
 		[DataRow(false)]
-		public void Checkpoint_RebaseAndReplacement_RestoresPageRunsAndScope(bool checkpointBeforeRebase)
+		public void Checkpoint_RebaseAndReplacement_RestoresPageRunsAndMatches(bool checkpointBeforeRebase)
 		{
 			var page = CreatePage("cat cat cat");
 			var session = new SearchAndReplaceSession(page,
@@ -435,7 +436,6 @@ namespace River.OneMoreAddIn.Tests.Commands.Search
 			Assert.IsTrue(session.Matches[0].IsReplaced);
 			Assert.AreEqual("kitten cat cat", BodyText(page));
 			if (!checkpointBeforeRebase) Assert.AreEqual("kitten |cat cat", BodyText(fresh));
-			session.Rescan();
 			Assert.AreEqual(2, session.ReplaceAll());
 			Assert.AreEqual(checkpointBeforeRebase ? "kitten kitten kitten" : "kitten |kitten kitten",
 				BodyText(checkpointBeforeRebase ? page : fresh));

@@ -12,13 +12,12 @@ namespace River.OneMoreAddIn.Commands
 
 
 	/// <summary>
-	/// Navigates one search snapshot. Replacements never add new matches until Rescan.
+	/// Navigates one search snapshot. Newly created matches require a new search session.
 	/// </summary>
 	internal sealed class SearchAndReplaceSession
 	{
 		private Page page;
 		private readonly SearchAndReplaceEditor editor;
-		private List<(XElement Run, int Start, int Length)> scopes;
 		private List<MatchInfo> matches;
 
 
@@ -27,10 +26,8 @@ namespace River.OneMoreAddIn.Commands
 		{
 			this.page = page ?? throw new ArgumentNullException(nameof(page));
 			this.editor = editor ?? throw new ArgumentNullException(nameof(editor));
-			var runs = editor.GetSearchRuns(page);
-			scopes = runs.Select(run => (run, 0, run.GetCData().GetWrapper().Value.Length)).ToList();
 			this.matches = matches is null
-				? editor.FindAllMatches(runs) : new List<MatchInfo>(matches);
+				? editor.FindAllMatches(page) : new List<MatchInfo>(matches);
 			CurrentIndex = this.matches.Count > 0 ? 0 : -1;
 		}
 
@@ -116,20 +113,6 @@ namespace River.OneMoreAddIn.Commands
 			match.IsReplaced = true;
 			ReplacedCount++;
 			var delta = match.ReplacementLength - match.Length;
-			for (var i = 0; i < scopes.Count; i++)
-			{
-				var scope = scopes[i];
-				if (scope.Run != match.TElement) continue;
-				if (match.StartIndex < scope.Start)
-				{
-					scopes[i] = (scope.Run, scope.Start + delta, scope.Length);
-				}
-				else if (match.StartIndex + match.Length <= scope.Start + scope.Length)
-				{
-					scopes[i] = (scope.Run, scope.Start, scope.Length + delta);
-				}
-			}
-
 			for (var i = index + 1; i < matches.Count; i++)
 			{
 				var pending = matches[i];
@@ -138,20 +121,6 @@ namespace River.OneMoreAddIn.Commands
 					pending.StartIndex += delta;
 				}
 			}
-		}
-
-
-		/// <summary>
-		/// Re-searches the original runs, independent of the selection left by navigation.
-		/// </summary>
-		public void Rescan()
-		{
-			matches = editor.FindAllMatches(scopes.Select(scope => scope.Run).Distinct())
-				.Where(match => scopes.Any(scope => scope.Run == match.TElement &&
-					match.StartIndex >= scope.Start &&
-					match.StartIndex + match.Length <= scope.Start + scope.Length)).ToList();
-			ReplacedCount = 0;
-			CurrentIndex = matches.Count > 0 ? 0 : -1;
 		}
 
 
@@ -170,7 +139,6 @@ namespace River.OneMoreAddIn.Commands
 				(paragraph, replacement: newParagraphs[index]))
 				.ToDictionary(pair => pair.paragraph, pair => pair.replacement);
 			var updates = new List<(MatchInfo Match, XElement Run, int Start)>();
-			var newScopes = new List<(XElement Run, int Start, int Length)>();
 
 			foreach (var match in matches.Where(match => !match.IsReplaced))
 			{
@@ -184,33 +152,6 @@ namespace River.OneMoreAddIn.Commands
 				updates.Add((match, target.Run, target.Start));
 			}
 
-			foreach (var scope in scopes)
-			{
-				if (scope.Run.Parent is null ||
-					!paragraphMap.TryGetValue(scope.Run.Parent, out var paragraph)) return false;
-				var start = GetRunOffset(scope.Run) + scope.Start;
-				if (scope.Length == 0)
-				{
-					var target = FindRun(paragraph, start, 0);
-					if (target.Run is null) return false;
-					newScopes.Add((target.Run, target.Start, 0));
-					continue;
-				}
-
-				var offset = 0;
-				foreach (var run in paragraph.Elements(fresh.Namespace + "T"))
-				{
-					var length = run.GetCData().GetWrapper().Value.Length;
-					var overlapStart = Math.Max(start, offset);
-					var overlapEnd = Math.Min(start + scope.Length, offset + length);
-					if (overlapEnd > overlapStart)
-					{
-						newScopes.Add((run, overlapStart - offset, overlapEnd - overlapStart));
-					}
-					offset += length;
-				}
-			}
-
 			// Commit only after every target has a valid location. Replaced entries retain
 			// their flags and expanded values; they must never become new pending matches.
 			foreach (var update in updates)
@@ -219,7 +160,6 @@ namespace River.OneMoreAddIn.Commands
 				update.Match.StartIndex = update.Start;
 			}
 			page = fresh;
-			scopes = MergeScopes(newScopes);
 			return true;
 		}
 
@@ -247,31 +187,6 @@ namespace River.OneMoreAddIn.Commands
 		}
 
 
-		private static List<(XElement Run, int Start, int Length)> MergeScopes(
-			List<(XElement Run, int Start, int Length)> mapped)
-		{
-			var merged = new List<(XElement Run, int Start, int Length)>();
-			foreach (var group in mapped.GroupBy(scope => scope.Run))
-			{
-				foreach (var scope in group.OrderBy(scope => scope.Start))
-				{
-					if (merged.Count > 0)
-					{
-						var previous = merged[merged.Count - 1];
-						if (previous.Run == scope.Run && scope.Start <= previous.Start + previous.Length)
-						{
-							merged[merged.Count - 1] = (scope.Run, previous.Start,
-								Math.Max(previous.Start + previous.Length, scope.Start + scope.Length) - previous.Start);
-							continue;
-						}
-					}
-					merged.Add(scope);
-				}
-			}
-			return merged;
-		}
-
-
 		public Checkpoint CreateCheckpoint() => new Checkpoint(this);
 
 
@@ -282,9 +197,8 @@ namespace River.OneMoreAddIn.Commands
 				throw new ArgumentException("Checkpoint belongs to another search session.", nameof(checkpoint));
 			}
 
-			// Retain the XElement instances referenced by matches and original scope.
+			// Retain the XElement instances referenced by the match snapshot.
 			page = checkpoint.Page;
-			scopes = checkpoint.Scopes.ToList();
 			foreach (var run in checkpoint.Runs) run.Element.GetCData().Value = run.Value;
 			matches = checkpoint.Matches.Select(m => m.Match).ToList();
 			foreach (var state in checkpoint.Matches)
@@ -302,7 +216,6 @@ namespace River.OneMoreAddIn.Commands
 		{
 			internal SearchAndReplaceSession Owner { get; }
 			internal Page Page { get; }
-			internal List<(XElement Run, int Start, int Length)> Scopes { get; }
 			internal List<(XElement Element, string Value)> Runs { get; }
 			internal List<(MatchInfo Match, XElement Run, int StartIndex, bool IsReplaced)> Matches { get; }
 			internal int CurrentIndex { get; }
@@ -313,7 +226,6 @@ namespace River.OneMoreAddIn.Commands
 			{
 				Owner = session;
 				Page = session.page;
-				Scopes = session.scopes.ToList();
 				Runs = session.page.Root.Descendants(session.page.Namespace + "T")
 					.Select(t => (t, t.GetCData().Value)).ToList();
 				Matches = session.matches

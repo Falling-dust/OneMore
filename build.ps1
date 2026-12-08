@@ -3,7 +3,7 @@
 Build OneMore full installer kit for the specified architecture, or default project builds.
 
 .PARAMETER Architecture
-Builds the installer kit for the specifies architecture: x86, x64 (default), ArmNative, ARM64, All, or x.
+Builds the installer kit for the specified architecture: x86, x64 (default), ArmNative, ARM64, All, or x.
 'x' is a shorthand for building x86 and x64, without the ARM64 builds.
 'ArmNative' builds a fully native ARM64 MSI and bundle containing ARM64 OneMore
 binaries (on-demand only; excluded from -All).
@@ -49,7 +49,7 @@ When building with MSBuild, echo the build log to the console in addition to wri
 file. This is useful for debugging build issues.
 
 .PARAMETER Fast
-Build just the .csproj projects using default parameters: OneMore, OneMorCalendar, 
+Build just the .csproj projects using default parameters: OneMore, OneMoreCalendar,
 OneMoreProtocolHandler, OneMoreSetupActions, and OneMoreTray.
 This is a standalone command that executes and exits.
 
@@ -63,7 +63,7 @@ calendar, protocol handler, and setup actions projects. This is a debugging opti
 
 .PARAMETER Stepped
 When building All architectures, pause between each architecture build to allow examination
-of output and configuration of vdproj. This is a debugging option.
+of output and installer configuration. This is a debugging option.
 
 .PARAMETER Test
 Run the OneMoreTests automation tests using vstest.console.exe. The test assembly must

@@ -28,7 +28,7 @@ to reuse existing binaries and just build the installer.
 | `-Fast` | Skip the installer kit; just build the .csproj projects. |
 | `-Kit` | Reuse existing binaries; build the installer only. |
 | `-Main` | Build only the main OneMore add-in project. |
-| `-VLog` | Verbose MSBuild logging. |
+| `-DetailedLog` | Verbose MSBuild logging. |
 
 CI: `.github/workflows/build.yml` runs `build.ps1` on `windows-2025-vs2026`.
 
@@ -37,7 +37,8 @@ CI: `.github/workflows/build.yml` runs `build.ps1` on `windows-2025-vs2026`.
 | Project | Kind | Role |
 |---------|------|------|
 | `OneMore` | .csproj | Main add-in: ribbon, commands, UI |
-| `OneMoreSetup` | WiX (.wixproj) | Builds the installer (MSI + Burn bootstrapper) |
+| `OneMoreSetup` | WiX (.wixproj) | Builds the MSI installer |
+| `OneMoreBundle` | WiX (.wixproj) | Builds the ARM64 Burn bootstrapper |
 | `OneMoreSetupActions` | Console .exe (.csproj) | Custom actions runner (bitness check, etc.) — see `OneMoreSetupActions/CLAUDE.md` |
 | `OneMoreCalendar` | .csproj | Calendar feature |
 | `OneMoreTests` | .csproj | Unit tests for OneMore commands |
@@ -115,7 +116,6 @@ Read `ONENOTE.EXE`'s PE header directly when you need OneNote's architecture.
 - `README.md` — user-facing overview
 - `OneMore/Commands/Search/CLAUDE.md` — Search subsystem (virtual ListView,
   atom model, regex replace engine)
-- `OneMoreSetup/CLAUDE.md` — WiX installer, Burn bootstrapper, bitness check
 - `OneMoreSetupActions/CLAUDE.md` — MSI custom actions, bitness enforcement rules
 - `docs/` — wiki rebuild + telemetry dashboard notes
 

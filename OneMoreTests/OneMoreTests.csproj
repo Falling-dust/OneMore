@@ -134,6 +134,7 @@
     <Compile Include="Commands\Workspaces\PageCheckerTests.cs" />
     <Compile Include="Helpers\Extensions\StringExtensionsTests.cs" />
     <Compile Include="Helpers\DatabaseProviderTests.cs" />
+    <Compile Include="Helpers\ImageDetectorTests.cs" />
     <Compile Include="Helpers\PathHelperTests.cs" />
     <Compile Include="MockApplication.cs" />
     <Compile Include="OneNoteTests.cs" />

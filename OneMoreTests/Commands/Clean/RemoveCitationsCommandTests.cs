@@ -11,6 +11,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Clean
 	using System.Linq;
 	using System.Threading.Tasks;
 	using System.Xml.Linq;
+	using Resx = River.OneMoreAddIn.Properties.Resources;
 
 	/*
 	 * Test Protocol
@@ -57,7 +58,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Clean
 			var citeOe = new XElement(Ns + "OE",
 				new XAttribute("quickStyleIndex", CiteIndex),
 				new XElement(Ns + "T",
-					new XCData("From &lt;<a href=\"https://example.com\">https://example.com</a>&gt;")));
+					new XCData($"{Resx.RemoveCitations_From} &lt;<a href=\"https://example.com\">https://example.com</a>&gt;")));
 
 			var otherOe = new XElement(Ns + "OE",
 				new XElement(Ns + "T", new XCData("Regular paragraph text")));
@@ -82,7 +83,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Clean
 				.Select(t => t.GetCData().Value)
 				.ToList();
 
-			Assert.IsFalse(texts.Any(t => t.Contains("From &lt;")),
+			Assert.IsFalse(texts.Any(t => t.Contains($"{Resx.RemoveCitations_From} &lt;")),
 				"Expected the citation paragraph to be removed");
 			Assert.IsTrue(texts.Any(t => t.Contains("Regular paragraph text")),
 				"Expected the unrelated paragraph to remain");
@@ -97,7 +98,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Clean
 			var citeOe = new XElement(Ns + "OE",
 				new XAttribute("quickStyleIndex", CiteIndex),
 				new XElement(Ns + "T",
-					new XCData("Screen clipping taken from https://example.com")));
+					new XCData($"{Resx.RemoveCitations_Clippings} taken from https://example.com")));
 
 			var pageElement = new PageBuilder(PageId, "Screen Clipping Test")
 				.WithElement(citeOe)
@@ -115,7 +116,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Clean
 			Assert.IsNotNull(updated, "UpdatePageContent was never called");
 
 			Assert.IsFalse(updated.Descendants(Ns + "T")
-				.Any(t => t.GetCData().Value.Contains("Screen clipping")),
+				.Any(t => t.GetCData().Value.Contains(Resx.RemoveCitations_Clippings)),
 				"Expected the screen clipping citation to be removed");
 		}
 
@@ -127,7 +128,7 @@ namespace River.OneMoreAddIn.Tests.Commands.Clean
 			// quick style index — the command must only act on cite-styled paragraphs.
 			var plainOe = new XElement(Ns + "OE",
 				new XElement(Ns + "T",
-					new XCData("From &lt;<a href=\"https://example.com\">https://example.com</a>&gt;")));
+					new XCData($"{Resx.RemoveCitations_From} &lt;<a href=\"https://example.com\">https://example.com</a>&gt;")));
 
 			var pageElement = new PageBuilder(PageId, "Non-Cite Test")
 				.WithElement(plainOe)

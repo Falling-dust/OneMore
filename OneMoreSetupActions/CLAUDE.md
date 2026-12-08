@@ -6,9 +6,8 @@ custom action runner. It is *not* a class-library / `[RunInstaller]` /
 
 ## How it's wired into the installer
 
-The installer is `OneMoreSetup/OneMoreSetup.vdproj`, a **legacy Visual Studio
-Deployment Project** (binary format, restored from git on each `build.ps1`
-unless `-Local`). The .vdproj invokes this .exe via the command line:
+The installer is `OneMoreSetup/OneMoreSetup.wixproj` (WiX 7).
+Custom actions in `Product.wxs` invoke this executable via the command line:
 
 ```
 OneMoreSetupActions --install --x86
@@ -22,7 +21,7 @@ OneMoreSetupActions --uninstall --<arch>
 ## Build-output quirk
 
 `OneMoreSetupActions.exe` is written into `..\OneMore\bin\Debug\` (or
-`..\OneMore\bin\Release\`) so the .vdproj can pick it up alongside the main
+`..\OneMore\bin\Release\`) so the WiX file manifest can pick it up alongside the main
 add-in binaries. That cross-project output path is intentional — don't
 "normalize" it.
 

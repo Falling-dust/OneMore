@@ -229,7 +229,6 @@ namespace OneMoreSetupActions
 					"OneNote Configuration Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
 				// treat as warning for now...
-				//return CustomAction.FAILURE;
 			}
 
 			try
@@ -246,7 +245,6 @@ namespace OneMoreSetupActions
 
 				logger.WriteLine("install completed suspiciously");
 				return CustomAction.SUCCESS;
-				//return FAILURE;
 			}
 			catch (Exception exc)
 			{

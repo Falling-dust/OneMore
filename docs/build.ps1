@@ -326,6 +326,8 @@ Begin
 
         $prevEncoding = [Console]::OutputEncoding
         $prevForceColor = $env:CLICOLOR_FORCE
+        $siteRoot = (Resolve-Path -LiteralPath '.').Path
+        $searchOutput = Join-Path $siteRoot ('pagefind-' + [guid]::NewGuid().ToString('N') + '.tmp')
         try
         {
             # pagefind emits UTF-8; force that decoding regardless of the
@@ -335,7 +337,7 @@ Begin
             $env:CLICOLOR_FORCE = '1'
 
             $inBanner = $false
-            pagefind --site . --glob '**/*.{html,htm}' | ForEach-Object {
+            pagefind --site . --glob '**/*.{html,htm}' --output-path $searchOutput | ForEach-Object {
                 if ($_ -match '┌') { $inBanner = $true; return }
                 if ($inBanner)
                 {
@@ -344,11 +346,31 @@ Begin
                 }
                 Write-Host $_
             }
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $searchOutput 'pagefind-entry.json'))) {
+                throw 'Pagefind did not produce a complete search index.'
+            }
+            $destination = Join-Path $siteRoot 'pagefind'
+            if (Test-Path -LiteralPath $destination) {
+                $existing = Get-Item -LiteralPath $destination -Force
+                if ($existing.Parent.FullName -ne $siteRoot -or
+                    ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    throw 'Refusing to replace a search directory outside the site.'
+                }
+                Remove-Item -LiteralPath $destination -Recurse -Force
+            }
+            Move-Item -LiteralPath $searchOutput -Destination $destination
         }
         finally
         {
             [Console]::OutputEncoding = $prevEncoding
             $env:CLICOLOR_FORCE = $prevForceColor
+            if (Test-Path -LiteralPath $searchOutput) {
+                $staging = Get-Item -LiteralPath $searchOutput -Force
+                if ($staging.Parent.FullName -eq $siteRoot -and
+                    -not ($staging.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    Remove-Item -LiteralPath $searchOutput -Recurse -Force
+                }
+            }
         }
     }
 
